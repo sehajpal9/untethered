@@ -1,0 +1,102 @@
+# XcodeGen spec. Run `xcodegen` in this folder to create Untethered.xcodeproj.
+#
+# ── EDIT THESE 4 LINES ───────────────────────────────────────────────
+#   DEVELOPMENT_TEAM:    your Apple Developer Team ID (Xcode > Settings > Accounts)
+#   UNTETHERED_BUNDLE_ID:  any unique reverse-DNS id you own
+#   UNTETHERED_APP_GROUP:  "group." + the bundle id
+#   UNTETHERED_API_URL:    your Vercel deployment URL (no trailing slash)
+# ─────────────────────────────────────────────────────────────────────
+
+name: Untethered
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""
+    UNTETHERED_BUNDLE_ID: com.yourname.untethered
+    UNTETHERED_APP_GROUP: group.com.yourname.untethered
+    UNTETHERED_API_URL: https://untethered-backend.vercel.app
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  Untethered:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Untethered
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UntetheredAPIBaseURL: $(UNTETHERED_API_URL)
+        UntetheredAppGroup: $(UNTETHERED_APP_GROUP)
+    entitlements:
+      path: App/Untethered.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: ["$(UNTETHERED_APP_GROUP)"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNTETHERED_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    dependencies:
+      - target: UntetheredShield
+      - target: UntetheredMonitor
+
+  # Custom text on the "this app is blocked" screen.
+  UntetheredShield:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShieldConfig
+      - path: Shared
+    info:
+      path: ShieldConfig/Info.plist
+      properties:
+        CFBundleDisplayName: Untethered Shield
+        UntetheredAppGroup: $(UNTETHERED_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    entitlements:
+      path: ShieldConfig/UntetheredShield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: ["$(UNTETHERED_APP_GROUP)"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNTETHERED_BUNDLE_ID).ShieldConfig
+
+  # Lifts the brick when the auto-unlock timer ends, even if the app isn't open.
+  UntetheredMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Monitor
+      - path: Shared
+    info:
+      path: Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: Untethered Monitor
+        UntetheredAppGroup: $(UNTETHERED_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DeviceActivityMonitorExtension
+    entitlements:
+      path: Monitor/UntetheredMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: ["$(UNTETHERED_APP_GROUP)"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(UNTETHERED_BUNDLE_ID).Monitor
